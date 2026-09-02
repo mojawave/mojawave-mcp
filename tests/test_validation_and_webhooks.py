@@ -86,3 +86,5 @@ def test_webhook_signature_roundtrip():
     assert verify_signature(body, None, secret) is False
     # Raw bytes verify identically.
     assert verify_signature(body.encode(), sig, secret) is True
+    # The real X-MojaWave-Signature header carries a "sha256=" prefix.
+    assert verify_signature(body, f"sha256={sig}", secret) is True
