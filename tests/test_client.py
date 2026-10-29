@@ -196,3 +196,17 @@ async def test_send_email_empty_lists_excluded(client):
     sent = json.loads(route.calls[0].request.content)
     assert "cc" not in sent
     assert "bcc" not in sent
+
+
+@respx.mock
+async def test_send_sms_sends_a_stable_idempotency_key_across_retries(client):
+    route = respx.post(f"{BASE}/sms/send").mock(side_effect=[
+        httpx.Response(503, json={"message": "down"}),
+        httpx.Response(201, json={"data": {"id": "abc", "status": "queued"}}),
+    ])
+    result = await client.send_sms(to="+255712345678", message="hi", sender_id=None)
+    assert result["status"] == "queued"
+    keys = [c.request.headers["idempotency-key"] for c in route.calls]
+    assert len(keys) == 2 and keys[0] == keys[1]
+    import json
+    assert "from" not in json.loads(route.calls[0].request.content)

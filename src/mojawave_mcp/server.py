@@ -91,6 +91,9 @@ async def send_sms(
 ) -> str:
     """Send a single SMS. Confirm with user before calling — spends real credits.
 
+    The returned status may be "queued": the account sends queue-first, so the message
+    leaves moments later. That is normal, not a failure; check it with get_message.
+
     Args:
         to: Recipient in E.164 format (e.g. +255712345678).
         message: SMS text (max 1600 chars).

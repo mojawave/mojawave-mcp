@@ -26,6 +26,7 @@ Security:
 from __future__ import annotations
 
 import asyncio
+import uuid
 import random
 from typing import Any
 
@@ -94,7 +95,7 @@ class MojaWaveClient:
                 "X-API-Key": api_key,
                 "Content-Type": "application/json",
                 "Accept": "application/json",
-                "User-Agent": "mojawave-mcp/0.3.3",
+                "User-Agent": "mojawave-mcp/0.3.5",
             },
             timeout=timeout,
         )
@@ -119,6 +120,7 @@ class MojaWaveClient:
         *,
         json: dict[str, Any] | None = None,
         params: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> dict:
         url = f"{self._base_url}{path}"
         body = None if json is None else {k: v for k, v in json.items() if v is not None}
@@ -127,7 +129,7 @@ class MojaWaveClient:
         attempt = 0
         while True:
             try:
-                resp = await self._http.request(method, url, json=body, params=query)
+                resp = await self._http.request(method, url, json=body, params=query, headers=headers)
             except httpx.TimeoutException as exc:
                 raise MojaWaveError(None, "timeout", f"Request timed out: {exc}") from exc
             except httpx.RequestError as exc:
@@ -205,18 +207,27 @@ class MojaWaveClient:
         self,
         to: str,
         message: str,
-        sender_id: str,
+        sender_id: str | None = None,
         *,
         schedule_at: str | None = None,
         webhook_url: str | None = None,
+        idempotency_key: str | None = None,
     ) -> dict:
-        return await self._request("POST", "/sms/send", json={
-            "to": to,
-            "from": sender_id,
-            "message": message,
-            "schedule_at": schedule_at,
-            "webhook_url": webhook_url,
-        })
+        # sender_id=None leaves `from` out, so the account's default sender applies.
+        # The Idempotency-Key makes the client's automatic retries safe: the same
+        # message is never sent (or charged) twice.
+        return await self._request(
+            "POST",
+            "/sms/send",
+            json={
+                "to": to,
+                "from": sender_id,
+                "message": message,
+                "schedule_at": schedule_at,
+                "webhook_url": webhook_url,
+            },
+            headers={"Idempotency-Key": idempotency_key or str(uuid.uuid4())},
+        )
 
     async def send_bulk_sms(
         self,
