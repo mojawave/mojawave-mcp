@@ -99,7 +99,7 @@ class MojaWaveClient:
             "X-API-Key": api_key,
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "mojawave-mcp/0.3.5",
+            "User-Agent": "mojawave-mcp/0.4.0",
         }
         if on_behalf_of:
             headers["X-MojaWave-On-Behalf-Of"] = on_behalf_of
