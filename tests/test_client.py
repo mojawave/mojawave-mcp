@@ -210,3 +210,32 @@ async def test_send_sms_sends_a_stable_idempotency_key_across_retries(client):
     assert len(keys) == 2 and keys[0] == keys[1]
     import json
     assert "from" not in json.loads(route.calls[0].request.content)
+
+
+@respx.mock
+async def test_on_behalf_of_is_sent_on_every_request():
+    route = respx.get(f"{BASE}/credits").mock(return_value=httpx.Response(200, json={"data": {"sms": {"balance": 5}}}))
+    c = MojaWaveClient(api_key="sk_test_x", on_behalf_of="cust-123")
+    try:
+        await c.get_credit_balance()
+    finally:
+        await c.aclose()
+    assert route.calls[0].request.headers["X-MojaWave-On-Behalf-Of"] == "cust-123"
+
+
+@respx.mock
+async def test_no_on_behalf_header_by_default(client):
+    route = respx.get(f"{BASE}/credits").mock(return_value=httpx.Response(200, json={"data": {"sms": {"balance": 5}}}))
+    await client.get_credit_balance()
+    assert "X-MojaWave-On-Behalf-Of" not in route.calls[0].request.headers
+
+
+def test_server_reads_on_behalf_from_the_environment(monkeypatch):
+    from mojawave_mcp import server
+
+    monkeypatch.setenv("MOJAWAVE_API_KEY", "sk_test_x")
+    monkeypatch.setenv("MOJAWAVE_ON_BEHALF_OF", "cust-9")
+    monkeypatch.setattr(server, "_client_instance", None)
+    c = server._client()
+    assert c._http.headers["X-MojaWave-On-Behalf-Of"] == "cust-9"
+    monkeypatch.setattr(server, "_client_instance", None)

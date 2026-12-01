@@ -116,6 +116,12 @@ Get your API key from the [MojaWave dashboard](https://app.mojawave.com) under
 Use a **test key** (`sk_test_mw_…`) during development — it returns synthetic
 responses without sending real messages or charging credits.
 
+**Resellers** can run a server that acts for one of their customers: add
+`MOJAWAVE_ON_BEHALF_OF=<customer id>` (your key needs `reseller:manage` and
+`sms:send`). SMS sends, bulk jobs, message lookups, sender IDs and balances then
+use that customer's wallet and sender IDs; the email tools are not available in
+this mode. The customer is fixed per server, never chosen by the model.
+
 ---
 
 ## Connecting to AI assistants
