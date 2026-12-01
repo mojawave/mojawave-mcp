@@ -84,21 +84,26 @@ class MojaWaveClient:
         *,
         timeout: float = 30.0,
         max_retries: int = 3,
+        on_behalf_of: str | None = None,
     ) -> None:
+        """
+        on_behalf_of: resellers only. Every request acts as this customer (header
+        X-MojaWave-On-Behalf-Of): its wallet is charged and its sender IDs apply.
+        """
         if not api_key:
             raise ValueError("api_key is required")
         self._base_url = base_url.rstrip("/")
         self._max_retries = max_retries
-        self._http = httpx.AsyncClient(
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "X-API-Key": api_key,
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "User-Agent": "mojawave-mcp/0.3.5",
-            },
-            timeout=timeout,
-        )
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "X-API-Key": api_key,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "mojawave-mcp/0.3.5",
+        }
+        if on_behalf_of:
+            headers["X-MojaWave-On-Behalf-Of"] = on_behalf_of
+        self._http = httpx.AsyncClient(headers=headers, timeout=timeout)
 
     async def aclose(self) -> None:
         await self._http.aclose()

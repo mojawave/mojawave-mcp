@@ -56,7 +56,10 @@ def _client() -> MojaWaveClient:
                 "MOJAWAVE_API_KEY is not set. Add it to your environment or .env file."
             )
         base_url = os.environ.get("MOJAWAVE_BASE_URL", DEFAULT_BASE_URL)
-        _client_instance = MojaWaveClient(api_key=api_key, base_url=base_url)
+        # Resellers: run one server per customer. Deliberately not a tool argument, so
+        # the model can never switch (and charge) a different customer mid-conversation.
+        on_behalf_of = os.environ.get("MOJAWAVE_ON_BEHALF_OF", "").strip() or None
+        _client_instance = MojaWaveClient(api_key=api_key, base_url=base_url, on_behalf_of=on_behalf_of)
     return _client_instance
 
 
