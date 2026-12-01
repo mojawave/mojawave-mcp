@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.4.0] - 2026-12-01
 
+- Pin `mcp<2`: mcp 2.x removed `mcp.server.fastmcp`, so a fresh install of earlier versions failed to start.
+
 - Resellers: set `MOJAWAVE_ON_BEHALF_OF=<customer id>` to make every tool act as that customer (its wallet and sender IDs). One server per customer; the model cannot switch customers. Email tools answer `ON_BEHALF_NOT_SUPPORTED` in this mode. **Requires the backend with on-behalf sending.**
 
 ## [0.3.5]
